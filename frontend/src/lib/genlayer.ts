@@ -61,12 +61,28 @@ export async function writeAndWait(
   functionName: string,
   args: unknown[]
 ): Promise<{ txHash: string; consensus: ConsensusData }> {
-  const txHash = await client.writeContract({
+  const writePayload = {
     address: CONTRACT_ADDRESS,
     functionName,
     args: args as any,
     value: 0n,
-  });
+  };
+
+  let fees: { distribution: unknown; feeValue: unknown } | undefined;
+  if (typeof (client as any).estimateTransactionFeesForWrite === 'function') {
+    const estimate = await (client as any).estimateTransactionFeesForWrite(writePayload);
+    if (estimate?.distribution !== undefined && estimate?.feeValue !== undefined) {
+      fees = {
+        distribution: estimate.distribution,
+        feeValue: estimate.feeValue,
+      };
+    }
+  }
+
+  const txHash = await client.writeContract({
+    ...writePayload,
+    ...(fees ? { fees } : {}),
+  } as any);
 
   const receipt = await client.waitForTransactionReceipt({
     hash: txHash,
