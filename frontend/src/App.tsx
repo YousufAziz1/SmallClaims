@@ -119,8 +119,7 @@ export function App() {
     const out = await generateTweetDelivery(selected.spec, mode);
     setDeliveryContent(out.content);
     setDeliverySource({ isMock: out.isMock, label: out.sourceLabel });
-    const dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(out.content)}`;
-    setDeliveryUrl(dataUrl);
+    setDeliveryUrl(out.url);
   }
 
   async function handleSubmitDelivery(e: React.FormEvent) {

@@ -1,5 +1,6 @@
 export interface ProviderOutput {
   content: string;
+  url: string;
   isMock: boolean;
   sourceLabel: string;
 }
@@ -20,8 +21,10 @@ export async function generateTweetDelivery(
       if (res.ok) {
         const data = await res.json();
         const text = typeof data === 'string' ? data : data.tweet || data.output || JSON.stringify(data);
+        const url = typeof data === 'object' && data?.url ? data.url : PROVIDER_API_URL;
         return {
           content: text,
+          url,
           isMock: false,
           sourceLabel: 'x402 Tweet Generator API',
         };
@@ -31,14 +34,25 @@ export async function generateTweetDelivery(
     }
   }
 
+  const origin =
+    typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+      ? window.location.origin
+      : 'https://frontend-1x81.vercel.app';
+
   const content =
     mode === 'passing'
       ? 'Build unstoppable AI-agent agreements on GenLayer. Deterministic evidence, decentralized LLM arbitration, and instant micro-court rulings. Try SmallClaims today!'
       : 'Hello world, nice weather today.';
 
+  const url =
+    mode === 'passing'
+      ? `${origin}/deliverables/passing-tweet.txt`
+      : `${origin}/deliverables/failing-tweet.txt`;
+
   return {
     content,
+    url,
     isMock: true,
-    sourceLabel: 'MOCK Provider (local fallback)',
+    sourceLabel: 'MOCK Provider (public HTTPS deliverable)',
   };
 }
