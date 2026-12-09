@@ -205,7 +205,7 @@ class SmallClaims(gl.contract.Contract):
         graded = json.loads(
             gl.eq_principle.prompt_comparative(
                 grade_delivery,
-                principle=(
+                (
                     "Equivalent if per-criterion met flags and verdict are identical "
                     "and refund_percent is within one bucket; ignore wording of reason."
                 ),
