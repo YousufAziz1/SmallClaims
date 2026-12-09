@@ -128,11 +128,8 @@ export function App() {
     setTxState({ phase: 'pending', label: 'Computing SHA-256 & uploading to 0G Storage...' });
     try {
       const hash = await sha256Hex(deliveryContent || deliveryUrl);
-      let zgRootHash = '';
-      if (import.meta.env.VITE_0G_PRIVATE_KEY) {
-        const zg = await uploadTo0GStorage(deliveryContent || deliveryUrl);
-        zgRootHash = zg.rootHash;
-      }
+      const zg = await uploadTo0GStorage(deliveryContent || deliveryUrl);
+      const zgRootHash = zg.uploaded ? zg.rootHash : '';
       setTxState({ phase: 'pending', label: 'Submitting delivery commitment on GenLayer...' });
       const { txHash, consensus } = await writeAndWait(clientRef.client, 'submit_delivery', [
         selected.id,

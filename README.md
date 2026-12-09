@@ -28,7 +28,7 @@ Buyer / Provider UI (React + genlayer-js + @0gfoundation/0g-storage-ts-sdk)
 - **Equivalence Principle**: `gl.eq_principle.prompt_comparative` requiring identical per-criterion `met` flags and `verdict`, and `refund_percent` within one bucket (`0 | 25 | 50 | 75 | 100`), ignoring `reason` wording.
 
 ## Partner Integration: 0G Labs
-Deliverables are uploaded to **0G Storage** (Galileo Testnet: `https://evmrpc-testnet.0g.ai`, Indexer: `https://indexer-storage-testnet-turbo.0g.ai`) via `@0gfoundation/0g-storage-ts-sdk`. The resulting `rootHash` is stored on-chain in `submit_delivery()` and surfaced with a **0G Verified** badge in the UI.
+Deliverables are uploaded to **0G Storage** (Galileo Testnet: `https://evmrpc-testnet.0g.ai`, Indexer: `https://indexer-storage-testnet-turbo.0g.ai`) via `@0gfoundation/0g-storage-ts-sdk` inside a server-only Vercel Serverless Function (`frontend/api/upload-0g.ts`) using `OG_PRIVATE_KEY` (never exposed to the browser). The resulting `rootHash` is stored on-chain in `submit_delivery()` and surfaced with a **0G Verified** badge in the UI.
 
 ## How to Run
 ### 1. Contract Tests
@@ -41,7 +41,7 @@ pytest tests/test_logic.py -v
 ### 2. Frontend
 ```bash
 cd frontend
-cp .env.example .env   # set VITE_CONTRACT_ADDRESS, VITE_GENLAYER_PRIVATE_KEY, VITE_0G_PRIVATE_KEY
+cp .env.example .env   # set VITE_CONTRACT_ADDRESS, VITE_GENLAYER_PRIVATE_KEY (and OG_PRIVATE_KEY on Vercel server)
 npm install
 npm run dev
 ```
