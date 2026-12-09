@@ -5,7 +5,7 @@ import type { Agreement, ConsensusData, Ruling } from '../types';
 
 export const CONTRACT_ADDRESS =
   (import.meta.env.VITE_CONTRACT_ADDRESS as `0x${string}` | undefined) ||
-  '0xc1F09149fC1eFd0f71b4eaF3656553D212Ba22d0';
+  '0x68c67d8b31F7501ed1045797dFa17412FEc68076';
 
 export const EXPLORER_BASE = 'https://studio.genlayer.com/transactions';
 

@@ -49,4 +49,4 @@ npm run dev
 ## Honest Known Limits
 - **Payment Settlement Stubbed**: x402 payment rail settlement is stubbed; SmallClaims outputs the binding on-chain ruling (`RELEASE` / `REFUND` / `SPLIT`).
 - **Provider Fallback**: If `VITE_PROVIDER_API_URL` is unset or unreachable, the UI falls back to a clearly labeled `MOCK Provider` route.
-- **Deployment**: Contract deployed on GenLayer Studio at `0xc1F09149fC1eFd0f71b4eaF3656553D212Ba22d0` (schema verified live via `gen_getContractSchemaForCode`). Live app: https://frontend-1x81.vercel.app
+- **Deployment**: Contract deployed on GenLayer Studio at `0x68c67d8b31F7501ed1045797dFa17412FEc68076` (schema verified live via `gen_getContractSchemaForCode`). Live app: https://frontend-1x81.vercel.app
