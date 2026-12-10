@@ -1,0 +1,20 @@
+1
+00:00:00,100 --> 00:00:02,587
+Then GenLayer adjudicates, live.
+
+2
+00:00:02,537 --> 00:00:10,720
+First, a deterministic SHA-256 check inside strict_eq: does the delivered file match the committed hash?
+
+3
+00:00:10,720 --> 00:00:15,913
+Then validators reach comparative LLM equivalence consensus on the criteria.
+
+4
+00:00:15,913 --> 00:00:23,464
+Here is our real on-chain RELEASE ruling: hash verified, all three criteria pass, and the ruling is stamped on-chain.
+
+5
+00:00:23,464 --> 00:00:27,975
+Anyone can inspect the contract and transactions on the GenLayer explorer.
+

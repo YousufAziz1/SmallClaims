@@ -1,0 +1,16 @@
+1
+00:00:00,100 --> 00:00:04,958
+To be honest about scope: x402 settlement is stubbed in this demo.
+
+2
+00:00:04,908 --> 00:00:08,078
+What's real is the court: a binding ruling, on-chain.
+
+3
+00:00:08,078 --> 00:00:10,732
+Code on GitHub, live app on Vercel.
+
+4
+00:00:10,732 --> 00:00:14,482
+SmallClaims: a trustless court for AI-agent deliveries.
+

@@ -1,0 +1,66 @@
+{
+  "generated_utc": "2026-12-09T19:35:20Z",
+  "contract_address": "0x68c67d8b31F7501ed1045797dFa17412FEc68076",
+  "captures": [
+    {
+      "file": "01_docket.png",
+      "shows": "Court Docket showing live cases (#case-mxggdcym RULED RELEASE and #case-mxgh57jw)",
+      "case_id": "case-mxggdcym, case-mxgh57jw",
+      "tx_hash": "none visible on docket",
+      "status": "RULED RELEASE / DISPUTED",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 14.17,
+      "pillow_ok": false
+    },
+    {
+      "file": "02_agreement_form.png",
+      "shows": "New Service Agreement form with 3 checkable acceptance criteria filled in before submit",
+      "case_id": "new-filing",
+      "tx_hash": "pre-submit",
+      "status": "FORM_READY",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 19.57,
+      "pillow_ok": false
+    },
+    {
+      "file": "03_delivery_committed.png",
+      "shows": "Delivery committed on-chain for #case-mxgh57jw using failing-tweet.txt",
+      "case_id": "case-mxgh57jw",
+      "tx_hash": "not displayed on screen",
+      "status": "DELIVERED",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 15.04,
+      "pillow_ok": false
+    },
+    {
+      "file": "04_open_dispute.png",
+      "shows": "Open Buyer Dispute screen with claim text filled in",
+      "case_id": "case-mxgh57jw",
+      "tx_hash": "pre-submit",
+      "status": "OPEN_DISPUTE",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 18.24,
+      "pillow_ok": false
+    },
+    {
+      "file": "05_release_ruling.png",
+      "shows": "RELEASE panel for #case-mxggdcym: SHA-256 Verified, 3/3 criteria pass, FINAL RULING RELEASE",
+      "case_id": "case-mxggdcym",
+      "tx_hash": "0xac20195c... (truncated in UI)",
+      "status": "RULED_RELEASE",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 16.32,
+      "pillow_ok": false
+    },
+    {
+      "file": "07_explorer.png",
+      "shows": "GenLayer Studio Explorer page",
+      "case_id": "contract 0x68c67d8b31F7501ed1045797dFa17412FEc68076",
+      "tx_hash": "none",
+      "status": "EXPLORER_LIVE",
+      "utc_timestamp": "2026-12-09T19:35:20Z",
+      "pillow_stddev": 25.03,
+      "pillow_ok": true
+    }
+  ]
+}

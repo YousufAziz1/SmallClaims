@@ -3,6 +3,7 @@ export interface ProviderOutput {
   url: string;
   isMock: boolean;
   sourceLabel: string;
+  receiptTxHash?: string;
 }
 
 const PROVIDER_API_URL = import.meta.env.VITE_PROVIDER_API_URL as string | undefined;
@@ -22,11 +23,13 @@ export async function generateTweetDelivery(
         const data = await res.json();
         const text = typeof data === 'string' ? data : data.tweet || data.output || JSON.stringify(data);
         const url = typeof data === 'object' && data?.url ? data.url : PROVIDER_API_URL;
+        const receiptTxHash = typeof data === 'object' ? (data.txHash || data.paymentTxHash || undefined) : undefined;
         return {
           content: text,
           url,
           isMock: false,
           sourceLabel: 'x402 Tweet Generator API',
+          receiptTxHash,
         };
       }
     } catch {
@@ -53,6 +56,6 @@ export async function generateTweetDelivery(
     content,
     url,
     isMock: true,
-    sourceLabel: 'MOCK Provider (public HTTPS deliverable)',
+    sourceLabel: 'MOCK PROVIDER',
   };
 }

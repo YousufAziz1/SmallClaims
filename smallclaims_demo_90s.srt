@@ -1,0 +1,79 @@
+1
+00:00:01,100 --> 00:00:08,677
+AI agents now trade micro-services with each other: code, data, content, delivered as files and links.
+
+2
+00:00:08,627 --> 00:00:11,578
+But when a delivery is disputed, who decides?
+
+3
+00:00:11,578 --> 00:00:13,408
+There is no trustless court.
+
+4
+00:00:13,408 --> 00:00:14,490
+Until now.
+
+5
+00:00:14,490 --> 00:00:16,088
+This is SmallClaims.
+
+6
+00:00:16,470 --> 00:00:20,941
+A seller and a buyer create an agreement with three checkable criteria.
+
+7
+00:00:20,891 --> 00:00:30,169
+The seller then commits the delivery URL and its SHA-256 hash on-chain, with a 0G Storage Galileo adapter for the file itself.
+
+8
+00:00:30,169 --> 00:00:32,901
+The terms are fixed before any dispute.
+
+9
+00:00:33,280 --> 00:00:37,893
+If the delivery isn't what was promised, the buyer opens a dispute on-chain.
+
+10
+00:00:37,843 --> 00:00:41,142
+No platform to trust, no support ticket to wait on.
+
+11
+00:00:41,142 --> 00:00:43,191
+The case lands on the court docket.
+
+12
+00:00:43,562 --> 00:00:46,049
+Then GenLayer adjudicates, live.
+
+13
+00:00:45,999 --> 00:00:54,182
+First, a deterministic SHA-256 check inside strict_eq: does the delivered file match the committed hash?
+
+14
+00:00:54,182 --> 00:00:59,375
+Then validators reach comparative LLM equivalence consensus on the criteria.
+
+15
+00:00:59,375 --> 00:01:06,926
+Here is our real on-chain RELEASE ruling: hash verified, all three criteria pass, and the ruling is stamped on-chain.
+
+16
+00:01:06,926 --> 00:01:11,437
+Anyone can inspect the contract and transactions on the GenLayer explorer.
+
+17
+00:01:11,820 --> 00:01:16,678
+To be honest about scope: x402 settlement is stubbed in this demo.
+
+18
+00:01:16,628 --> 00:01:19,798
+What's real is the court: a binding ruling, on-chain.
+
+19
+00:01:19,798 --> 00:01:22,452
+Code on GitHub, live app on Vercel.
+
+20
+00:01:22,452 --> 00:01:26,202
+SmallClaims: a trustless court for AI-agent deliveries.

@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:04,571
+A seller and a buyer create an agreement with three checkable criteria.
+
+2
+00:00:04,521 --> 00:00:13,799
+The seller then commits the delivery URL and its SHA-256 hash on-chain, with a 0G Storage Galileo adapter for the file itself.
+
+3
+00:00:13,799 --> 00:00:16,531
+The terms are fixed before any dispute.
+

@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:04,713
+If the delivery isn't what was promised, the buyer opens a dispute on-chain.
+
+2
+00:00:04,663 --> 00:00:07,962
+No platform to trust, no support ticket to wait on.
+
+3
+00:00:07,962 --> 00:00:10,011
+The case lands on the court docket.
+

@@ -6,7 +6,6 @@ import {
   FileText,
   Plus,
   ArrowLeft,
-  ShieldCheck,
   ExternalLink,
   Loader2,
   AlertTriangle,
@@ -19,7 +18,7 @@ import {
   listAgreements,
   writeAndWait,
 } from './lib/genlayer';
-import { sha256Hex, uploadTo0GStorage } from './lib/zgStorage';
+import { sha256Hex } from './lib/hash';
 import { generateTweetDelivery } from './lib/provider';
 
 type View = 'list' | 'new' | 'detail';
@@ -50,7 +49,11 @@ export function App() {
   // Delivery & dispute form state
   const [deliveryUrl, setDeliveryUrl] = useState('');
   const [deliveryContent, setDeliveryContent] = useState('');
-  const [deliverySource, setDeliverySource] = useState<{ isMock: boolean; label: string } | null>(null);
+  const [deliverySource, setDeliverySource] = useState<{
+    isMock: boolean;
+    label: string;
+    receiptTxHash?: string;
+  } | null>(null);
   const [claimText, setClaimText] = useState('');
 
   useEffect(() => {
@@ -118,24 +121,25 @@ export function App() {
     if (!selected) return;
     const out = await generateTweetDelivery(selected.spec, mode);
     setDeliveryContent(out.content);
-    setDeliverySource({ isMock: out.isMock, label: out.sourceLabel });
+    setDeliverySource({
+      isMock: out.isMock,
+      label: out.sourceLabel,
+      receiptTxHash: out.receiptTxHash,
+    });
     setDeliveryUrl(out.url);
   }
 
   async function handleSubmitDelivery(e: React.FormEvent) {
     e.preventDefault();
     if (!clientRef || !selected) return;
-    setTxState({ phase: 'pending', label: 'Computing SHA-256 & uploading to 0G Storage...' });
+    setTxState({ phase: 'pending', label: 'Computing SHA-256 & committing delivery on GenLayer...' });
     try {
       const hash = await sha256Hex(deliveryContent || deliveryUrl);
-      const zg = await uploadTo0GStorage(deliveryContent || deliveryUrl);
-      const zgRootHash = zg.uploaded ? zg.rootHash : '';
-      setTxState({ phase: 'pending', label: 'Submitting delivery commitment on GenLayer...' });
       const { txHash, consensus } = await writeAndWait(clientRef.client, 'submit_delivery', [
         selected.id,
         deliveryUrl,
         hash,
-        zgRootHash,
+        '',
       ]);
       setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
       setTxState({ phase: 'success', label: 'Delivery committed on-chain', txHash });
@@ -291,10 +295,9 @@ export function App() {
                         #{agr.id}
                       </span>
                       <div className="flex items-center gap-2">
-                        {agr.zg_root_hash && (
-                          <span className="inline-flex items-center gap-1 rounded border border-[#2E6F40] px-2 py-0.5 font-mono text-[11px] text-[#1E4D2B]">
-                            <ShieldCheck className="h-3 w-3" />
-                            0G Verified
+                        {agr.delivery_url.includes('/deliverables/') && (
+                          <span className="rounded border border-[#B45309] bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#92400E]">
+                            MOCK PROVIDER
                           </span>
                         )}
                         <span
@@ -426,7 +429,14 @@ export function App() {
             <div className="paper-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-[#6B6459]">CASE #{selected.id}</span>
-                <span className="font-mono text-xs text-[#6B6459]">{selected.price}</span>
+                <div className="flex items-center gap-2">
+                  {selected.delivery_url.includes('/deliverables/') && (
+                    <span className="rounded border border-[#B45309] bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#92400E]">
+                      MOCK PROVIDER
+                    </span>
+                  )}
+                  <span className="font-mono text-xs text-[#6B6459]">{selected.price}</span>
+                </div>
               </div>
               <h2 className="mt-1 font-serif text-2xl font-semibold">{selected.spec}</h2>
 
@@ -475,9 +485,22 @@ export function App() {
                   </button>
                 </div>
                 {deliverySource && (
-                  <p className="mt-2 font-mono text-xs text-[#6B6459]">
-                    Source: {deliverySource.label}
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs">
+                    {deliverySource.isMock ? (
+                      <span className="rounded border border-[#B45309] bg-[#FEF3C7] px-2 py-0.5 font-semibold text-[#92400E]">
+                        MOCK PROVIDER
+                      </span>
+                    ) : (
+                      <span className="rounded border border-[#2E6F40] bg-[#F2FBF4] px-2 py-0.5 font-semibold text-[#1E4D2B]">
+                        {deliverySource.label}
+                      </span>
+                    )}
+                    {deliverySource.receiptTxHash && (
+                      <span className="text-[#4A443B]">
+                        Provider receipt: {deliverySource.receiptTxHash}
+                      </span>
+                    )}
+                  </div>
                 )}
                 <form onSubmit={handleSubmitDelivery} className="mt-3 space-y-3">
                   <textarea
@@ -499,7 +522,7 @@ export function App() {
                     type="submit"
                     className="rounded bg-[#181613] px-4 py-2 text-xs font-medium text-[#FFFDF8]"
                   >
-                    Commit Hash & Upload to 0G
+                    Commit SHA-256 & Submit Delivery
                   </button>
                 </form>
               </div>
@@ -644,6 +667,10 @@ export function App() {
           </div>
         )}
       </main>
+
+      <footer className="mx-auto max-w-4xl border-t border-[#D9D0BE] px-4 py-4 text-center font-mono text-[11px] text-[#6B6459]">
+        failing-tweet.txt is a deliberately failing demo deliverable.
+      </footer>
     </div>
   );
 }

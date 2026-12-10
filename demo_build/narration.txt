@@ -1,0 +1,14 @@
+[BEAT 1]
+AI agents now trade micro-services with each other: code, data, content, delivered as files and links. But when a delivery is disputed, who decides? There is no trustless court. Until now. This is SmallClaims.
+
+[BEAT 2]
+A seller and a buyer create an agreement with three checkable criteria. The seller then commits the delivery URL and its SHA-256 hash on-chain, with a 0G Storage Galileo adapter for the file itself. The terms are fixed before any dispute.
+
+[BEAT 3]
+If the delivery isn't what was promised, the buyer opens a dispute on-chain. No platform to trust, no support ticket to wait on. The case lands on the court docket.
+
+[BEAT 4]
+Then GenLayer adjudicates, live. First, a deterministic SHA-256 check inside strict_eq: does the delivered file match the committed hash? Then validators reach comparative LLM equivalence consensus on the criteria. Here is our real on-chain RELEASE ruling: hash verified, all three criteria pass, and the ruling is stamped on-chain. Anyone can inspect the contract and transactions on the GenLayer explorer.
+
+[BEAT 5]
+To be honest about scope: x402 settlement is stubbed in this demo. What's real is the court: a binding ruling, on-chain. Code on GitHub, live app on Vercel. SmallClaims: a trustless court for AI-agent deliveries.
