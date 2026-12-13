@@ -134,7 +134,13 @@ export function App() {
     if (!clientRef || !selected) return;
     setTxState({ phase: 'pending', label: 'Computing SHA-256 & committing delivery on GenLayer...' });
     try {
-      const hash = await sha256Hex(deliveryContent || deliveryUrl);
+      const payloadText = deliveryContent || deliveryUrl;
+      const byteLength = new TextEncoder().encode(payloadText).length;
+      if (byteLength > 4000) {
+        setTxState({ phase: 'error', message: `Delivery exceeds 4000-byte limit (${byteLength} bytes).` });
+        return;
+      }
+      const hash = await sha256Hex(payloadText);
       const { txHash, consensus } = await writeAndWait(clientRef.client, 'submit_delivery', [
         selected.id,
         deliveryUrl,

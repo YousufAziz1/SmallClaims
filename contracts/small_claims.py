@@ -4,6 +4,9 @@ import hashlib
 import json
 
 
+MAX_DELIVERY_BYTES = 4000
+
+
 class SmallClaims(gl.contract.Contract):
     agreements: gl.storage.TreeMap[str, str]
     agreement_ids: gl.storage.DynArray[str]
@@ -24,6 +27,10 @@ class SmallClaims(gl.contract.Contract):
     ) -> str:
         if agreement_id in self.agreements:
             raise Exception(f"Agreement {agreement_id} already exists")
+
+        sender = str(gl.message.sender_address).lower()
+        if buyer.lower().strip() != sender:
+            raise Exception("Authenticated caller must match buyer address")
 
         criteria = json.loads(criteria_json)
         if not isinstance(criteria, list) or len(criteria) < 3 or len(criteria) > 5:
@@ -60,6 +67,8 @@ class SmallClaims(gl.contract.Contract):
             raise Exception(f"Agreement {agreement_id} not found")
 
         record = json.loads(self.agreements[agreement_id])
+        if str(gl.message.sender_address).lower() != record["provider"].lower():
+            raise Exception("Only the authorized provider can submit delivery")
         if record["status"] != "OPEN":
             raise Exception(f"Cannot submit delivery in status {record['status']}")
 
@@ -76,6 +85,8 @@ class SmallClaims(gl.contract.Contract):
             raise Exception(f"Agreement {agreement_id} not found")
 
         record = json.loads(self.agreements[agreement_id])
+        if str(gl.message.sender_address).lower() != record["buyer"].lower():
+            raise Exception("Only the authorized buyer can open a dispute")
         if record["status"] != "DELIVERED":
             raise Exception(f"Cannot open dispute in status {record['status']}")
 
@@ -105,16 +116,27 @@ class SmallClaims(gl.contract.Contract):
         def fetch_and_verify() -> str:
             res = gl.nondet.web.get(delivery_url)
             body_bytes = res.body if isinstance(res.body, (bytes, bytearray)) else str(res.body).encode("utf-8")
+            if len(body_bytes) > MAX_DELIVERY_BYTES:
+                return json.dumps({
+                    "matched": False,
+                    "oversized": True,
+                    "actual_hash": "",
+                    "body": "",
+                })
             actual_hash = hashlib.sha256(body_bytes).hexdigest().lower()
             matched = actual_hash == committed_hash
-            text_body = body_bytes.decode("utf-8", errors="replace")[:4000] if matched else ""
+            text_body = body_bytes.decode("utf-8", errors="replace") if matched else ""
             return json.dumps({
                 "matched": matched,
+                "oversized": False,
                 "actual_hash": actual_hash,
                 "body": text_body,
             })
 
         fetch_result = json.loads(gl.eq_principle.strict_eq(fetch_and_verify))
+
+        if fetch_result.get("oversized"):
+            raise Exception(f"Delivered artifact exceeds maximum supported size of {MAX_DELIVERY_BYTES} bytes")
 
         if not fetch_result["matched"]:
             ruling = {
@@ -170,25 +192,34 @@ class SmallClaims(gl.contract.Contract):
 
                     if not isinstance(crit_list, list) or len(crit_list) != len(criteria):
                         raise ValueError("Invalid criteria length")
+                    seen_ids = set()
                     for item in crit_list:
                         if not isinstance(item, dict) or "id" not in item or "met" not in item:
                             raise ValueError("Invalid criterion item")
+                        if not isinstance(item["id"], int) or isinstance(item["id"], bool):
+                            raise ValueError("criterion id must be int")
                         if not isinstance(item["met"], bool):
                             raise ValueError("met must be bool")
+                        seen_ids.add(item["id"])
+                    if seen_ids != set(range(len(criteria))):
+                        raise ValueError("Criteria IDs must be complete and unique (0..N-1)")
 
                     met_count = sum(1 for item in crit_list if item["met"])
                     if met_count == len(criteria):
                         expected_verdict = "RELEASE"
+                        valid_refunds = (0,)
                     elif met_count == 0:
                         expected_verdict = "REFUND"
+                        valid_refunds = (100,)
                     else:
                         expected_verdict = "SPLIT"
+                        valid_refunds = (25, 50, 75)
 
                     if verdict != expected_verdict:
                         raise ValueError(f"Verdict {verdict} contradicts criteria flags ({expected_verdict})")
 
-                    if refund_pct not in (0, 25, 50, 75, 100):
-                        raise ValueError("Invalid refund_percent bucket")
+                    if refund_pct not in valid_refunds:
+                        raise ValueError(f"refund_percent {refund_pct} inconsistent with verdict {expected_verdict}")
 
                     return json.dumps({
                         "criteria": crit_list,
@@ -206,8 +237,8 @@ class SmallClaims(gl.contract.Contract):
             gl.eq_principle.prompt_comparative(
                 grade_delivery,
                 (
-                    "Equivalent if per-criterion met flags and verdict are identical "
-                    "and refund_percent is within one bucket; ignore wording of reason."
+                    "Equivalent if per-criterion met flags, verdict, and refund_percent "
+                    "are identical; ignore wording of reason."
                 ),
             )
         )
