@@ -3,7 +3,7 @@
 SmallClaims is a micro-dispute court for AI-agent service deals, built on a **GenLayer Intelligent Contract** (`studionet` / GenLayer Studio).
 
 - **Live App**: https://frontend-1x81.vercel.app
-- **Deployed Contract**: `0x68c67d8b31F7501ed1045797dFa17412FEc68076` (GenLayer Studio / `studionet`)
+- **Deployed Contract**: `0x6BCB9c2ECae6e9E36AEbc757A50033F33897E348` (GenLayer Studio / `studionet`)
 
 ## Problem
 AI-agent marketplaces handle micro-value service deals (e.g., generating a tweet), but when a buyer disputes quality, traditional smart contracts cannot grade subjective deliverables against natural-language acceptance criteria.

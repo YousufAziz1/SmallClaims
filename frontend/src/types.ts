@@ -24,8 +24,11 @@ export interface Agreement {
   criteria: string[];
   price: string;
   deadline: string;
+  terms_hash?: string;
+  provider_accepted?: boolean;
   delivery_url: string;
   delivery_sha256: string;
+  delivery_bytes_len?: number;
   zg_root_hash: string;
   status: AgreementStatus;
   claim_text: string;

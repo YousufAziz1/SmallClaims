@@ -129,6 +129,22 @@ export function App() {
     setDeliveryUrl(out.url);
   }
 
+  async function handleAcceptAgreement() {
+    if (!clientRef || !selected || !selected.terms_hash) return;
+    setTxState({ phase: 'pending', label: 'Accepting agreement terms on GenLayer...' });
+    try {
+      const { txHash, consensus } = await writeAndWait(clientRef.client, 'accept_agreement', [
+        selected.id,
+        selected.terms_hash,
+      ]);
+      setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
+      setTxState({ phase: 'success', label: 'Agreement terms accepted by provider', txHash });
+      await refreshAgreements(clientRef.client);
+    } catch (err: any) {
+      setTxState({ phase: 'error', message: err?.message || 'Accept failed' });
+    }
+  }
+
   async function handleSubmitDelivery(e: React.FormEvent) {
     e.preventDefault();
     if (!clientRef || !selected) return;
@@ -470,8 +486,24 @@ export function App() {
               </div>
             </div>
 
-            {/* Delivery Form (if OPEN) */}
-            {selected.status === 'OPEN' && (
+            {/* Accept Agreement (if OPEN & not yet accepted) */}
+            {selected.status === 'OPEN' && !selected.provider_accepted && (
+              <div className="paper-card p-5">
+                <h3 className="font-serif text-lg font-semibold">Provider Acceptance Required</h3>
+                <p className="mt-1 font-mono text-xs text-[#6B6459]">
+                  Terms Hash: {selected.terms_hash}
+                </p>
+                <button
+                  onClick={handleAcceptAgreement}
+                  className="mt-3 rounded bg-[#181613] px-4 py-2 text-xs font-medium text-[#FFFDF8]"
+                >
+                  Accept Agreement Terms (Provider)
+                </button>
+              </div>
+            )}
+
+            {/* Delivery Form (if OPEN & accepted) */}
+            {selected.status === 'OPEN' && selected.provider_accepted && (
               <div className="paper-card p-5">
                 <h3 className="font-serif text-lg font-semibold">Submit Provider Delivery</h3>
                 <div className="mt-3 flex flex-wrap gap-2">

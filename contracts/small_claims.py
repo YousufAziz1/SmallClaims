@@ -36,6 +36,19 @@ class SmallClaims(gl.contract.Contract):
         if not isinstance(criteria, list) or len(criteria) < 3 or len(criteria) > 5:
             raise Exception("Criteria must be a JSON array of 3 to 5 checkable sentences")
 
+        terms_payload = json.dumps(
+            {
+                "buyer": buyer.lower().strip(),
+                "provider": provider.lower().strip(),
+                "spec": spec,
+                "criteria": criteria,
+                "price": price,
+                "deadline": deadline,
+            },
+            sort_keys=True,
+        )
+        terms_hash = hashlib.sha256(terms_payload.encode("utf-8")).hexdigest()
+
         record = {
             "id": agreement_id,
             "buyer": buyer,
@@ -44,8 +57,11 @@ class SmallClaims(gl.contract.Contract):
             "criteria": criteria,
             "price": price,
             "deadline": deadline,
+            "terms_hash": terms_hash,
+            "provider_accepted": False,
             "delivery_url": "",
             "delivery_sha256": "",
+            "delivery_bytes_len": 0,
             "zg_root_hash": "",
             "status": "OPEN",
             "claim_text": "",
@@ -56,11 +72,28 @@ class SmallClaims(gl.contract.Contract):
         return json.dumps(record)
 
     @gl.public.write
+    def accept_agreement(self, agreement_id: str, terms_hash: str) -> str:
+        if agreement_id not in self.agreements:
+            raise Exception(f"Agreement {agreement_id} not found")
+
+        record = json.loads(self.agreements[agreement_id])
+        if str(gl.message.sender_address).lower() != record["provider"].lower():
+            raise Exception("Only the authorized provider can accept agreement terms")
+        if record["status"] != "OPEN":
+            raise Exception(f"Cannot accept agreement in status {record['status']}")
+        if terms_hash.lower().strip() != record["terms_hash"]:
+            raise Exception("terms_hash mismatch: accepted terms do not match agreement")
+
+        record["provider_accepted"] = True
+        self.agreements[agreement_id] = json.dumps(record)
+        return json.dumps(record)
+
+    @gl.public.write
     def submit_delivery(
         self,
         agreement_id: str,
         delivery_url: str,
-        delivery_sha256: str,
+        delivery_sha256: str = "",
         zg_root_hash: str = "",
     ) -> str:
         if agreement_id not in self.agreements:
@@ -69,12 +102,33 @@ class SmallClaims(gl.contract.Contract):
         record = json.loads(self.agreements[agreement_id])
         if str(gl.message.sender_address).lower() != record["provider"].lower():
             raise Exception("Only the authorized provider can submit delivery")
+        if not record.get("provider_accepted"):
+            raise Exception("Provider must accept agreement terms before submitting delivery")
         if record["status"] != "OPEN":
             raise Exception(f"Cannot submit delivery in status {record['status']}")
 
+        def fetch_exact_bytes() -> str:
+            res = gl.nondet.web.get(delivery_url)
+            body_bytes = res.body if isinstance(res.body, (bytes, bytearray)) else str(res.body).encode("utf-8")
+            if len(body_bytes) == 0:
+                return json.dumps({"ok": False, "error": "EMPTY_DELIVERY"})
+            if len(body_bytes) > MAX_DELIVERY_BYTES:
+                return json.dumps({"ok": False, "error": "OVERSIZED_DELIVERY"})
+            actual_hash = hashlib.sha256(body_bytes).hexdigest().lower()
+            return json.dumps({
+                "ok": True,
+                "sha256": actual_hash,
+                "bytes_len": len(body_bytes),
+            })
+
+        committed = json.loads(gl.eq_principle.strict_eq(fetch_exact_bytes))
+        if not committed.get("ok"):
+            raise Exception(f"Delivery rejected before commitment: {committed.get('error')}")
+
         record["delivery_url"] = delivery_url
-        record["delivery_sha256"] = delivery_sha256.lower().strip()
-        record["zg_root_hash"] = zg_root_hash.strip()
+        record["delivery_sha256"] = committed["sha256"]
+        record["delivery_bytes_len"] = committed["bytes_len"]
+        record["zg_root_hash"] = ""
         record["status"] = "DELIVERED"
         self.agreements[agreement_id] = json.dumps(record)
         return json.dumps(record)
