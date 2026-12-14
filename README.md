@@ -50,6 +50,27 @@ npm install
 npm run dev
 ```
 
+## Corrected-Flow Evidence (Studionet, 2026-12-15)
+
+Agreement `evidence-mxnrpto0` on corrected contract `0x6BCB9c2ECae6e9E36AEbc757A50033F33897E348`,
+run with three distinct wallets — buyer `0x8e8A7C39889d71c853007Fd3398D45c6De2F77aC`,
+provider `0x44bbFaC6607B8f789FCd51B8ca2e147527a2f10C`, unrelated third party `0xe1359368Dae1c235973830e3dF250e8d62a1B39E`.
+Committed delivery SHA-256 `90c4af81bd2858bbbc47545d91213c9e3f0a42f0fb06d2d584749cca89bb9d37` (161 bytes)
+matches the exact bytes served at the delivery URL.
+
+| Step | Execution | Transaction |
+|---|---|---|
+| Buyer creates agreement (terms_hash bound) | `FINISHED_WITH_RETURN` | [0xbcb37d3e…](https://explorer-studio.genlayer.com/tx/0xbcb37d3ea9193a3333a5273cb3f120b06713234fefdab7e36b6aa7e80049dac4) |
+| Third party accept_agreement -> rejected | `FINISHED_WITH_ERROR` | [0x17c397fe…](https://explorer-studio.genlayer.com/tx/0x17c397fe89283c57117f96e8305303e6a7e5c0f719193c2e5c4c891aeea6d3a6) |
+| Provider accept with wrong terms_hash -> rejected | `FINISHED_WITH_ERROR` | [0x2ebf5a93…](https://explorer-studio.genlayer.com/tx/0x2ebf5a93754a8d1b8d42ca7fbba267babd151ca65b37ae179bc252b29f04d48a) |
+| Named provider accepts exact terms_hash | `FINISHED_WITH_RETURN` | [0x6a203241…](https://explorer-studio.genlayer.com/tx/0x6a203241d93ed518e62c6b4bf94d29fb7574b76e8dc030f006f2fa36f21ffb5e) |
+| Third party submit_delivery -> rejected | `FINISHED_WITH_ERROR` | [0x98ee05d1…](https://explorer-studio.genlayer.com/tx/0x98ee05d1ce7a337d7711ff4f1b43580f1f151d0c2dcfcc1d1dc498194b7620e7) |
+| Provider submits >4,000-byte artifact -> rejected before commitment (status stayed OPEN, no delivery committed) | `FINISHED_WITH_ERROR` | [0x051a2cf9…](https://explorer-studio.genlayer.com/tx/0x051a2cf93d310411b93aaa96bdf29e2d3938d8d883222e000bcfba4a96466c54) |
+| Provider submits delivery; contract commits SHA-256 of exact bytes served (161 bytes) | `FINISHED_WITH_RETURN` | [0x4ce7f1f3…](https://explorer-studio.genlayer.com/tx/0x4ce7f1f3ed9f76131f84ac46b3dc55bffb0f8e68e488fa16d2cb98a69d4d74e6) |
+| Provider open_dispute -> rejected | `FINISHED_WITH_ERROR` | [0x8377870e…](https://explorer-studio.genlayer.com/tx/0x8377870eb6c5b74fa2776aae82c5680877a411972446544bf188521f53e1bee9) |
+| Buyer opens dispute | `FINISHED_WITH_RETURN` | [0x429efa59…](https://explorer-studio.genlayer.com/tx/0x429efa595ac92e8674c0796fc5a87b0eb4cec37986d39fb3640b957d76b86c55) |
+| adjudicate() -> RELEASE, 0% refund, 3/3 criteria met, hash matched | `FINISHED_WITH_RETURN` | [0x3195744d…](https://explorer-studio.genlayer.com/tx/0x3195744dfdf5292774110600cabdaff24789fbf1d043de301b20109ef8dc186b) |
+
 ## Honest Known Limits
 - **Payment Settlement Stubbed**: x402 payment rail settlement is stubbed; SmallClaims outputs the binding on-chain ruling (`RELEASE` / `REFUND` / `SPLIT`).
 - **Windows `genlayer-test==0.30.2`**: `tests/test_small_claims.py` uses `gltest` Direct Mode for Linux/CI; on Windows 11, `gltest/direct/loader.py:325` can hang or hit `WinError 32`.
