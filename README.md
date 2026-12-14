@@ -15,9 +15,14 @@ Buyer / Provider UI (React + genlayer-js)
    ├─► x402 Tweet Generator API (VITE_PROVIDER_API_URL, or MOCK PROVIDER fallback)
    │
    └─► GenLayer Intelligent Contract (contracts/small_claims.py)
-         ├─ create_agreement()   -> stores spec, 3-5 criteria, price, deadline
-         ├─ submit_delivery()    -> commits delivery_url + sha256
-         ├─ open_dispute()       -> records buyer claim_text
+         ├─ create_agreement()   -> authenticated buyer only; stores spec, 3-5 criteria,
+         │                          price, deadline, and a terms_hash binding those terms
+         ├─ accept_agreement()   -> named provider only; must present the exact terms_hash
+         ├─ submit_delivery()    -> named provider only, after acceptance; the contract
+         │                          fetches the URL under strict_eq, rejects empty or
+         │                          >4,000-byte content before commitment, and commits
+         │                          the SHA-256 of the exact bytes served
+         ├─ open_dispute()       -> authenticated buyer only; records claim_text
          └─ adjudicate()
               ├─ 1. gl.eq_principle.strict_eq: gl.nondet.web.get(delivery_url) + sha256 check
               │      (mismatch -> immediate REFUND / EVIDENCE_MISMATCH)
@@ -28,7 +33,8 @@ Buyer / Provider UI (React + genlayer-js)
 ## GenLayer Features Used
 - `gl.nondet.web.get(delivery_url)` inside `gl.eq_principle.strict_eq`
 - `gl.nondet.exec_prompt(prompt)` with defensive JSON parsing and 1 retry
-- `gl.eq_principle.prompt_comparative` requiring identical per-criterion `met` flags and `verdict`, and `refund_percent` within one bucket (`0 | 25 | 50 | 75 | 100`), ignoring `reason` wording.
+- `gl.eq_principle.prompt_comparative` requiring identical per-criterion `met` flags, `verdict`, and exact `refund_percent` (`0 | 25 | 50 | 75 | 100`), ignoring `reason` wording. Criterion IDs must be complete and unique (`0..N-1`), and verdict/refund consistency (all met -> RELEASE/0, none met -> REFUND/100, some met -> SPLIT/25|50|75) is enforced in contract code, not trusted from the model.
+- Party authentication: `create_agreement` requires the caller to be the named buyer; only the named provider can `accept_agreement(terms_hash)` and `submit_delivery`; only the buyer can `open_dispute`. The frontend holds two persistent browser-local demo party wallets (buyer and provider, Studionet test GEN only) so each action is signed by the authorized party.
 
 ## Partner Integration: x402
 The provider is an x402 Tweet Generator API (`VITE_PROVIDER_API_URL`, URL only). When reachable, the UI displays the x402 payment tx hash as **Provider receipt**. When unreachable, it falls back to public demo deliverables and displays a **MOCK PROVIDER** badge. `failing-tweet.txt` is a deliberately failing demo deliverable.

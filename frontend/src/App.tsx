@@ -14,9 +14,12 @@ import type { Agreement, ConsensusData, TxState } from './types';
 import {
   CONTRACT_ADDRESS,
   EXPLORER_BASE,
-  getGenLayerClient,
+  fundDemoWallet,
+  getPartyClients,
   listAgreements,
   writeAndWait,
+  type PartyClient,
+  type PartyRole,
 } from './lib/genlayer';
 import { sha256Hex } from './lib/hash';
 import { generateTweetDelivery } from './lib/provider';
@@ -33,12 +36,13 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [txState, setTxState] = useState<TxState>({ phase: 'idle' });
   const [consensusMap, setConsensusMap] = useState<Record<string, ConsensusData>>({});
-  const [walletAddress, setWalletAddress] = useState<string>('');
-  const [clientRef, setClientRef] = useState<ReturnType<typeof getGenLayerClient> | null>(null);
+  const [parties, setParties] = useState<Record<PartyRole, PartyClient> | null>(null);
 
-  // New agreement form state
-  const [buyer, setBuyer] = useState('0xBuyerAgent000000000000000000000000000001');
-  const [provider, setProvider] = useState('0xTweetProvider00000000000000000000000002');
+  // New agreement form state. Buyer/provider are the two persistent demo
+  // party wallets; the contract requires the authenticated caller to match
+  // the named party for create/accept/deliver/dispute.
+  const [buyer, setBuyer] = useState('');
+  const [provider, setProvider] = useState('');
   const [spec, setSpec] = useState('Generate a promotional tweet for GenLayer SmallClaims');
   const [criteriaText, setCriteriaText] = useState(
     'Tweet is under 280 characters\nTweet mentions GenLayer\nTweet includes a clear call to action'
@@ -57,13 +61,16 @@ export function App() {
   const [claimText, setClaimText] = useState('');
 
   useEffect(() => {
-    const conn = getGenLayerClient();
-    setClientRef(conn);
-    setWalletAddress(conn.account.address);
-    refreshAgreements(conn.client);
+    const partyClients = getPartyClients();
+    setParties(partyClients);
+    setBuyer(partyClients.buyer.account.address);
+    setProvider(partyClients.provider.account.address);
+    void fundDemoWallet(partyClients.buyer.account.address);
+    void fundDemoWallet(partyClients.provider.account.address);
+    refreshAgreements(partyClients.buyer.client);
   }, []);
 
-  async function refreshAgreements(client = clientRef?.client) {
+  async function refreshAgreements(client = parties?.buyer.client) {
     if (!client) return;
     setLoading(true);
     setError(null);
@@ -86,7 +93,7 @@ export function App() {
 
   async function handleCreateAgreement(e: React.FormEvent) {
     e.preventDefault();
-    if (!clientRef) return;
+    if (!parties) return;
     const criteria = criteriaText
       .split('\n')
       .map((s) => s.trim())
@@ -98,7 +105,7 @@ export function App() {
     const id = `case-${Date.now().toString(36)}`;
     setTxState({ phase: 'pending', label: 'Filing agreement on GenLayer...' });
     try {
-      const { txHash, consensus } = await writeAndWait(clientRef.client, 'create_agreement', [
+      const { txHash, consensus } = await writeAndWait(parties.buyer.client, 'create_agreement', [
         id,
         buyer,
         provider,
@@ -109,7 +116,7 @@ export function App() {
       ]);
       setConsensusMap((prev) => ({ ...prev, [id]: consensus }));
       setTxState({ phase: 'success', label: 'Agreement filed on-chain', txHash });
-      await refreshAgreements(clientRef.client);
+      await refreshAgreements(parties.buyer.client);
       setSelectedId(id);
       setView('detail');
     } catch (err: any) {
@@ -130,16 +137,16 @@ export function App() {
   }
 
   async function handleAcceptAgreement() {
-    if (!clientRef || !selected || !selected.terms_hash) return;
+    if (!parties || !selected || !selected.terms_hash) return;
     setTxState({ phase: 'pending', label: 'Accepting agreement terms on GenLayer...' });
     try {
-      const { txHash, consensus } = await writeAndWait(clientRef.client, 'accept_agreement', [
+      const { txHash, consensus } = await writeAndWait(parties.provider.client, 'accept_agreement', [
         selected.id,
         selected.terms_hash,
       ]);
       setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
       setTxState({ phase: 'success', label: 'Agreement terms accepted by provider', txHash });
-      await refreshAgreements(clientRef.client);
+      await refreshAgreements(parties.buyer.client);
     } catch (err: any) {
       setTxState({ phase: 'error', message: err?.message || 'Accept failed' });
     }
@@ -147,8 +154,8 @@ export function App() {
 
   async function handleSubmitDelivery(e: React.FormEvent) {
     e.preventDefault();
-    if (!clientRef || !selected) return;
-    setTxState({ phase: 'pending', label: 'Computing SHA-256 & committing delivery on GenLayer...' });
+    if (!parties || !selected) return;
+    setTxState({ phase: 'pending', label: 'Contract fetching exact delivery bytes & committing SHA-256...' });
     try {
       const payloadText = deliveryContent || deliveryUrl;
       const byteLength = new TextEncoder().encode(payloadText).length;
@@ -157,7 +164,7 @@ export function App() {
         return;
       }
       const hash = await sha256Hex(payloadText);
-      const { txHash, consensus } = await writeAndWait(clientRef.client, 'submit_delivery', [
+      const { txHash, consensus } = await writeAndWait(parties.provider.client, 'submit_delivery', [
         selected.id,
         deliveryUrl,
         hash,
@@ -165,7 +172,7 @@ export function App() {
       ]);
       setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
       setTxState({ phase: 'success', label: 'Delivery committed on-chain', txHash });
-      await refreshAgreements(clientRef.client);
+      await refreshAgreements(parties.buyer.client);
     } catch (err: any) {
       setTxState({ phase: 'error', message: err?.message || 'Delivery failed' });
     }
@@ -173,31 +180,31 @@ export function App() {
 
   async function handleOpenDispute(e: React.FormEvent) {
     e.preventDefault();
-    if (!clientRef || !selected) return;
+    if (!parties || !selected) return;
     setTxState({ phase: 'pending', label: 'Opening dispute on GenLayer...' });
     try {
-      const { txHash, consensus } = await writeAndWait(clientRef.client, 'open_dispute', [
+      const { txHash, consensus } = await writeAndWait(parties.buyer.client, 'open_dispute', [
         selected.id,
         claimText,
       ]);
       setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
       setTxState({ phase: 'success', label: 'Dispute filed', txHash });
-      await refreshAgreements(clientRef.client);
+      await refreshAgreements(parties.buyer.client);
     } catch (err: any) {
       setTxState({ phase: 'error', message: err?.message || 'Dispute failed' });
     }
   }
 
   async function handleAdjudicate() {
-    if (!clientRef || !selected) return;
+    if (!parties || !selected) return;
     setTxState({ phase: 'pending', label: 'Adjudicating via GenLayer validators...' });
     try {
-      const { txHash, consensus } = await writeAndWait(clientRef.client, 'adjudicate', [
+      const { txHash, consensus } = await writeAndWait(parties.buyer.client, 'adjudicate', [
         selected.id,
       ]);
       setConsensusMap((prev) => ({ ...prev, [selected.id]: consensus }));
       setTxState({ phase: 'success', label: 'Ruling finalized on-chain', txHash });
-      await refreshAgreements(clientRef.client);
+      await refreshAgreements(parties.buyer.client);
     } catch (err: any) {
       setTxState({ phase: 'error', message: err?.message || 'Adjudication failed' });
     }
@@ -221,7 +228,9 @@ export function App() {
 
           <div className="flex items-center gap-2">
             <span className="rounded border border-[#D9D0BE] bg-[#FBF8F1] px-2.5 py-1 font-mono text-xs text-[#4A443B]">
-              {walletAddress ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}` : 'Connecting…'}
+              {parties
+                ? `Buyer ${parties.buyer.account.address.slice(0, 6)}…${parties.buyer.account.address.slice(-4)} · Provider ${parties.provider.account.address.slice(0, 6)}…${parties.provider.account.address.slice(-4)}`
+                : 'Connecting…'}
             </span>
             <button
               onClick={() => setView('new')}
@@ -363,19 +372,19 @@ export function App() {
             <form onSubmit={handleCreateAgreement} className="mt-5 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A443B]">Buyer Address</label>
+                  <label className="block text-xs font-medium text-[#4A443B]">Buyer Address (authenticated demo buyer wallet)</label>
                   <input
                     value={buyer}
-                    onChange={(e) => setBuyer(e.target.value)}
+                    readOnly
                     className="mt-1 w-full rounded border border-[#D9D0BE] bg-[#FBF8F1] px-3 py-2 font-mono text-xs"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A443B]">Provider Address</label>
+                  <label className="block text-xs font-medium text-[#4A443B]">Provider Address (authenticated demo provider wallet)</label>
                   <input
                     value={provider}
-                    onChange={(e) => setProvider(e.target.value)}
+                    readOnly
                     className="mt-1 w-full rounded border border-[#D9D0BE] bg-[#FBF8F1] px-3 py-2 font-mono text-xs"
                     required
                   />
@@ -543,9 +552,9 @@ export function App() {
                 <form onSubmit={handleSubmitDelivery} className="mt-3 space-y-3">
                   <textarea
                     rows={3}
-                    placeholder="Delivered content..."
+                    placeholder="Delivered content (exact bytes served at the delivery URL)..."
                     value={deliveryContent}
-                    onChange={(e) => setDeliveryContent(e.target.value)}
+                    readOnly
                     className="w-full rounded border border-[#D9D0BE] bg-[#FBF8F1] px-3 py-2 text-sm"
                     required
                   />
@@ -556,11 +565,15 @@ export function App() {
                     className="w-full rounded border border-[#D9D0BE] bg-[#FBF8F1] px-3 py-2 font-mono text-xs"
                     required
                   />
+                  <p className="text-xs text-[#6B6459]">
+                    The contract fetches this URL itself, rejects content over 4,000 bytes before
+                    commitment, and commits the SHA-256 of the exact bytes served.
+                  </p>
                   <button
                     type="submit"
                     className="rounded bg-[#181613] px-4 py-2 text-xs font-medium text-[#FFFDF8]"
                   >
-                    Commit SHA-256 & Submit Delivery
+                    Commit Exact Bytes & Submit Delivery (Provider)
                   </button>
                 </form>
               </div>
@@ -583,7 +596,7 @@ export function App() {
                     type="submit"
                     className="rounded bg-[#B42318] px-4 py-2 text-xs font-medium text-[#FFFDF8]"
                   >
-                    File Dispute
+                    File Dispute (Buyer)
                   </button>
                 </form>
               </div>
@@ -600,7 +613,7 @@ export function App() {
                   onClick={handleAdjudicate}
                   className="mt-4 rounded bg-[#B42318] px-4 py-2 text-sm font-medium text-[#FFFDF8]"
                 >
-                  Run adjudicate() on GenLayer
+                  Run adjudicate() on GenLayer (Buyer)
                 </button>
               </div>
             )}

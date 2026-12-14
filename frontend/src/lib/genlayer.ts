@@ -3,9 +3,11 @@ import { studionet } from 'genlayer-js/chains';
 import { TransactionStatus } from 'genlayer-js/types';
 import type { Agreement, ConsensusData, Ruling } from '../types';
 
+// Corrected deployment (party-authenticated flow). Hardcoded so a stale
+// VITE_CONTRACT_ADDRESS env override cannot silently point the live app at
+// the superseded pre-fix contract 0x68c67d8b31F7501ed1045797dFa17412FEc68076.
 export const CONTRACT_ADDRESS =
-  (import.meta.env.VITE_CONTRACT_ADDRESS as `0x${string}` | undefined) ||
-  '0x6BCB9c2ECae6e9E36AEbc757A50033F33897E348';
+  '0x6BCB9c2ECae6e9E36AEbc757A50033F33897E348' as `0x${string}`;
 
 export const EXPLORER_BASE = 'https://studio.genlayer.com/transactions';
 
@@ -17,6 +19,62 @@ export function getGenLayerClient(privateKey?: string) {
     account,
   });
   return { client, account };
+}
+
+export type PartyRole = 'buyer' | 'provider';
+export type PartyClient = ReturnType<typeof getGenLayerClient>;
+
+function loadOrCreatePrivateKey(role: PartyRole): `0x${string}` {
+  const storageKey = `smallclaims.${role}.privateKey`;
+  try {
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing && /^0x[0-9a-fA-F]{64}$/.test(existing)) {
+      return existing as `0x${string}`;
+    }
+  } catch {
+    // localStorage unavailable; fall through to an ephemeral key.
+  }
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  const pk = ('0x' +
+    Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')) as `0x${string}`;
+  try {
+    window.localStorage.setItem(storageKey, pk);
+  } catch {
+    // Non-fatal: the party wallet just won't persist across reloads.
+  }
+  return pk;
+}
+
+/**
+ * Two distinct, persistent demo party wallets. The corrected contract binds
+ * each action to an authenticated party (buyer creates/disputes, provider
+ * accepts/delivers), so a single shared wallet cannot run the flow.
+ * Keys are browser-local demo keys for Studionet test GEN only.
+ */
+export function getPartyClients(): Record<PartyRole, PartyClient> {
+  return {
+    buyer: getGenLayerClient(loadOrCreatePrivateKey('buyer')),
+    provider: getGenLayerClient(loadOrCreatePrivateKey('provider')),
+  };
+}
+
+/** Best-effort Studionet faucet top-up so fresh demo wallets can pay fees. */
+export async function fundDemoWallet(address: string): Promise<void> {
+  try {
+    await fetch('https://studio.genlayer.com/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'sim_fundAccount',
+        params: [address, '1000000000000000000'],
+      }),
+    });
+  } catch {
+    // Ignore: writes will surface a clear error if the wallet is unfunded.
+  }
 }
 
 export async function listAgreements(
